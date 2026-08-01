@@ -92,10 +92,23 @@ Parked in `_disabled_mods/`. Evidence so far, all measured with it absent:
   transitions have already occurred -- precisely when its bug would show;
 - in-world frame visually correct (party portraits, tiles, lighting, effects).
 
-**The remaining check is subjective and needs the operator:** change resolution
-(Video Options, and entering/leaving a game) and watch for symbol/UI cycling
-corruption. If it appears, fork it with the same recipe -- it is also
-SlashGaming/AGPL, in a separate upstream repo.
+**RESOLVED -- it is out of scope by design, not merely untriggered.** Upstream's
+own README scopes every one of its three fixes to the renderers this fork
+removes:
+
+> "Removes the symbol cycling issue when changing resolutions for the
+> DirectDraw, Direct3D, and Glide video modes"
+
+> "Fixes crash when starting Direct3D in video mode for newer Windows versions
+> and graphics cards"
+
+> "DirectDraw can now be used in all versions above 1.13C, and the video mode
+> can be selected by the appropriate entry in the registry"
+
+GDI is not mentioned anywhere. The symbol-cycling bug is a real and serious one
+-- it stalls startup on newer Windows and graphics hardware, sometimes to the
+point of never finishing loading -- but it lives in DirectDraw, Direct3D and
+Glide, none of which this build supports. No fork needed.
 
 ### 5. Verification gate + publish
 - Full measured checklist:

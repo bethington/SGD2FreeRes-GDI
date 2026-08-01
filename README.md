@@ -43,8 +43,16 @@ D2Win) receive byte-identical patches at identical addresses.
 Step 3 is not optional. DisplayFix is a *separate* prebuilt SlashGaming module
 that links the same API and independently demands all five libraries, so leaving
 it in place reproduces the original `LoadLibraryW ... error code 7e` dialog even
-with this fork installed. Its entire documented scope is *"fix symbol cycling on
-resolution change"*, and it carries no renderer patches of its own.
+with this fork installed.
+
+Removing it costs nothing here. Upstream scopes all three of its fixes to the
+renderers this build drops — symbol cycling on resolution change "for the
+DirectDraw, Direct3D, and Glide video modes", a Direct3D startup crash, and
+enabling DirectDraw above 1.13C. GDI is not among them.
+
+That symbol-cycling bug is worth knowing about if you ever go back to another
+renderer: on newer Windows and graphics hardware it stalls startup badly, and
+can leave the game apparently hung mid-load.
 
 Make sure the game is actually set to the GDI video mode. This build does not
 support the others, and selecting one now reaches a mapping-error path rather

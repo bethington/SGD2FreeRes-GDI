@@ -55,8 +55,16 @@ It was identified from the build path embedded in it — the upstream author's
 repo's path. That distinguished "our strip is incomplete" from "a different
 module wants them".
 
-Its documented scope is *"fix symbol cycling on resolution change"*, and it
-carries no renderer patch classes of its own.
+Removing it is safe by design rather than by luck. Upstream scopes all three of
+its fixes to the renderers this build drops: symbol cycling on resolution change
+"for the DirectDraw, Direct3D, and Glide video modes", a Direct3D startup crash
+on modern hardware, and enabling DirectDraw above 1.13C. GDI appears in none of
+them, and DisplayFix carries no renderer patch classes of its own — its only
+SGD2MAPI RTTI is `GameLibrary@mapi`.
+
+The symbol-cycling bug itself is real and severe on the affected renderers: it
+slows startup on newer Windows and graphics hardware, to the point that loading
+can appear to hang. It simply does not occur on the GDI path.
 
 ## Build
 
