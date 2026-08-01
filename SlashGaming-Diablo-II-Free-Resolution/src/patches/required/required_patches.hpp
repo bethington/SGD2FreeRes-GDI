@@ -55,18 +55,12 @@
 #include "d2client/set_screen_shift/patch.hpp"
 #include "d2client/set_tile_culling_bound/patch.hpp"
 #include "d2client/unload_cel_file_collection/patch.hpp"
-#include "d2ddraw/set_bit_block_width_and_height/patch.hpp"
-#include "d2ddraw/set_cel_display_left_and_right/patch.hpp"
-#include "d2ddraw/set_display_width_and_height/patch.hpp"
-#include "d2direct3d/set_display_width_and_height/patch.hpp"
 #include "d2gdi/set_bit_block_width_and_height/patch.hpp"
 #include "d2gdi/set_cel_display_left_and_right/patch.hpp"
 #include "d2gfx/is_need_resize_window/patch.hpp"
 #include "d2gfx/is_need_restore_down_window/patch.hpp"
 #include "d2gfx/set_display_width_and_height/patch.hpp"
-#include "d2glide/set_display_width_and_height/patch.hpp"
 #include "d2win/resize_window_on_maximize/patch.hpp"
-#include "glide3x/gr_sst_win_open/patch.hpp"
 
 namespace sgd2fr {
 
@@ -103,17 +97,9 @@ class RequiredPatches {
   d2client::UnloadCelFileCollectionPatch
       d2client_unload_cel_file_collection_patch_;
 
-  d2ddraw::SetBitBlockWidthAndHeightPatch
-      d2ddraw_set_bit_block_width_and_height_patch_;
 
-  d2ddraw::SetCelDisplayLeftAndRightPatch
-      d2ddraw_set_cel_display_left_and_right_patch_;
 
-  d2ddraw::SetDisplayWidthAndHeightPatch
-      d2ddraw_set_display_width_and_height_patch_;
 
-  d2direct3d::SetDisplayWidthAndHeightPatch
-      d2direct3d_set_display_width_and_height_patch_;
 
   d2gdi::SetBitBlockWidthAndHeightPatch
       d2gdi_set_bit_block_width_and_height_patch_;
@@ -130,14 +116,10 @@ class RequiredPatches {
   d2gfx::SetDisplayWidthAndHeightPatch
       d2gfx_set_display_width_and_height_patch_;
 
-  d2glide::SetDisplayWidthAndHeightPatch
-      d2glide_set_display_width_and_height_patch_;
 
   d2win::ResizeWindowOnMaximizePatch
       d2win_resize_window_on_maximize_patch_;
 
-  glide3x::GrSstWinOpenPatch
-      glide3x_gr_sst_win_open_patch_;
 };
 
 } // namespace sgd2fr

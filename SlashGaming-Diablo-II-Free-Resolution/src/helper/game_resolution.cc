@@ -479,24 +479,14 @@ Resolution GetVideoModeDisplayResolution() {
         ::d2::d2gdi::GetBitBlockHeight()
       };
 
-    case ::d2::VideoMode::kDirectDraw:
-      return {
-        ::d2::d2ddraw::GetDisplayWidth(),
-        ::d2::d2ddraw::GetDisplayHeight()
-      };
-
-    case ::d2::VideoMode::kGlide:
-      return {
-        ::d2::d2glide::GetDisplayWidth(),
-        ::d2::d2glide::GetDisplayHeight()
-      };
-
-    case ::d2::VideoMode::kDirect3D:
-      return {
-        ::d2::d2direct3d::GetDisplayWidth(),
-        ::d2::d2direct3d::GetDisplayHeight()
-      };
-
+    // GDI-ONLY BUILD. The DirectDraw, Glide and Direct3D cases are gone
+    // along with their patch groups: asking d2ddraw/d2glide/d2direct3d for a
+    // display size is what forces those libraries to be loaded, and not
+    // needing them present is the entire point of this fork.
+    //
+    // They fall through to the mapping error below, which reports the video
+    // mode that was actually selected. That is the right outcome -- a build
+    // that cannot patch a renderer must not pretend to support it.
     default:
       ::mdc::error::ExitOnConstantMappingError(
           __FILEW__, __LINE__, static_cast<int>(running_video_mode));
