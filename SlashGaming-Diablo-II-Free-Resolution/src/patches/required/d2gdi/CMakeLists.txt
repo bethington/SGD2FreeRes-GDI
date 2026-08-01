@@ -1,0 +1,2 @@
+add_subdirectory(set_bit_block_width_and_height)
+add_subdirectory(set_cel_display_left_and_right)

@@ -1,0 +1,3 @@
+add_subdirectory(enable_800_interface_bar)
+add_subdirectory(enable_800_new_skill_button)
+add_subdirectory(enable_800_new_stats_button)

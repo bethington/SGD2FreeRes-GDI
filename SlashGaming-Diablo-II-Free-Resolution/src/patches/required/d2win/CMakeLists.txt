@@ -1,0 +1,1 @@
+add_subdirectory(resize_window_on_maximize)

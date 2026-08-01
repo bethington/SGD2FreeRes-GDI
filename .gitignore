@@ -1,0 +1,16 @@
+# Build output
+build/
+out/
+install/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.vcxproj.user
+
+# Local artefacts
+*.pdb
+*.ilk
+*.exp
+*.log
