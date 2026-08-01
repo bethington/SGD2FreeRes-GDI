@@ -27,9 +27,28 @@ GDI costs nothing here: Diablo II's engine runs at 25 fps, and GDI presents at
 
 ## Status
 
-Vendored from upstream and building. The GDI-only strip is in progress — see
-[PLAN.md](PLAN.md). Until that lands, this builds a binary functionally
-identical to upstream.
+Working. The game runs with all five libraries deleted from the folder,
+rendering through GDI at the usual 25 fps with 640x480 / 800x600 / 1068x600
+intact. Verified against a patch fixture captured from the unmodified build on
+the same install: the modules still patched (D2Gdi, D2gfx, D2Client, D2Common,
+D2Win) receive byte-identical patches at identical addresses.
+
+## Installing
+
+1. Build, then copy `SGD2FreeRes.dll` into the game folder (`./build.ps1 -Install`).
+2. Delete (or move aside) `D2DDraw.dll`, `D2Direct3D.dll`, `D2Glide.dll`,
+   `ddraw.dll` and `glide3x.dll`.
+3. **Also remove `SGD2FreeDisplayFix.dll`** if present.
+
+Step 3 is not optional. DisplayFix is a *separate* prebuilt SlashGaming module
+that links the same API and independently demands all five libraries, so leaving
+it in place reproduces the original `LoadLibraryW ... error code 7e` dialog even
+with this fork installed. Its entire documented scope is *"fix symbol cycling on
+resolution change"*, and it carries no renderer patches of its own.
+
+Make sure the game is actually set to the GDI video mode. This build does not
+support the others, and selecting one now reaches a mapping-error path rather
+than silently misbehaving.
 
 ## Building
 

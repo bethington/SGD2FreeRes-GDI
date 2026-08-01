@@ -69,10 +69,33 @@ container (or the D2Debugger panel pipeline) can use anyway.
   - UTF-16/ASCII string scan of the built DLL: informational listing of any
     remaining references to the removed DLL names.
 
-### 4. DisplayFix experiment
-- Park `SGD2FreeDisplayFix.dll`; play-test menu, in-world, resolution switch.
-- No regression → it stays out, and the five DLLs leave the game folder.
-- Regression → fork it with the same recipe (it is also SlashGaming/AGPL).
+### 4. DisplayFix experiment -- DONE (pending operator sign-off)
+
+`SGD2FreeDisplayFix.dll` is a **separate prebuilt SlashGaming module** that links
+the same API and independently demands the same five DLLs. It was identified as
+the source of the remaining `LoadLibraryW ... 7e` dialog by the build path
+embedded in it (`E:\Shared\Documents\Visual Studio 2019\...`, the upstream
+author's tree) -- our build reports `C:\Users\benam\source\cpp\SGD2FreeRes-GDI\...`.
+
+Its own description string states its entire scope:
+
+> Patch to fix symbol cycling on resolution change.
+
+It carries **no renderer patch classes** -- its only SGD2MAPI RTTI is
+`GameLibrary@mapi` -- so it needs the five DLLs purely because the API's
+`GameLibrary` loads its default set, not because it patches them.
+
+Parked in `_disabled_mods/`. Evidence so far, all measured with it absent:
+
+- game launches, renders at 25-29/sec via D2Gdi;
+- 640x480, 800x600 **and** 1068x600 all seen in one session, i.e. resolution
+  transitions have already occurred -- precisely when its bug would show;
+- in-world frame visually correct (party portraits, tiles, lighting, effects).
+
+**The remaining check is subjective and needs the operator:** change resolution
+(Video Options, and entering/leaving a game) and watch for symbol/UI cycling
+corruption. If it appears, fork it with the same recipe -- it is also
+SlashGaming/AGPL, in a separate upstream repo.
 
 ### 5. Verification gate + publish
 - Full measured checklist:
