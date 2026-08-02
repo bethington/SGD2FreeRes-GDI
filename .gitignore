@@ -14,3 +14,7 @@ install/
 *.ilk
 *.exp
 *.log
+
+# Python (tools/)
+__pycache__/
+*.pyc

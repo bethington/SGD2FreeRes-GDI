@@ -80,6 +80,38 @@ The three surviving `D2DDraw.dll` / `D2Direct3D.dll` / `D2Glide.dll` strings
 come from the vendored API's `default_game_library.cc` filename switch, which
 stays reachable for D2Client and D2Common; nothing asks it for those entries.
 
+Verified live against a running game: **D2Gdi 77 bytes in 5 regions, D2gfx 160
+bytes — the same totals at the same addresses as before the strip.**
+
+## The patch gate is now a committed tool
+
+`fixtures/patch-baseline.txt` was captured by an ad-hoc script that no longer
+exists, which made the project's central claim unreproducible. It is now
+`tools/verify_live_patches.py` (+ `verify-live-patches.ps1` for the UAC half):
+
+```powershell
+./tools/verify-live-patches.ps1 -Compare ./fixtures/patch-gdi-only.txt
+```
+
+Three things it has to get right, each of which produced a wrong answer first:
+
+- **Elevation is necessary but not sufficient.** PD2 self-elevates, so
+  `OpenProcess` needs admin *and* an explicitly enabled `SeDebugPrivilege` --
+  an admin token carries it DISABLED. Worse, a missing ctypes `restype` turns
+  `GetCurrentProcess()`'s `(HANDLE)-1` into a truncated 32-bit value, so the
+  privilege silently fails to enable and the only symptom is
+  `ERROR_ACCESS_DENIED` several calls later -- identical to "UAC was declined".
+- **Relocation slots are excluded always, not only when the module is
+  rebased.** D2Gdi and D2gfx both load at their preferred base here, so the
+  "no rebase means no relocations to exclude" shortcut looks right and gives
+  89 bytes in 2 regions instead of 77 in 5: a patch's NOP fill runs straight
+  over three `mov dword ptr [abs], imm32` operands that live in `.reloc`.
+- **The comparison is against a fixture recaptured by this tool.** The old
+  fixture's D2gfx regions sum to 162 while its own header says 160, because
+  the ad-hoc script merged across single matching bytes at `0x815a`/`0x8409`
+  when printing spans but not when counting. The totals it reported -- 77 and
+  160 -- are reproduced here exactly; only the region printing changed.
+
 ## Also required: remove SGD2FreeDisplayFix.dll
 
 Not a change to this code, but a deployment requirement. `SGD2FreeDisplayFix.dll`
