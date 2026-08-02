@@ -33,14 +33,52 @@ the strip, the kept modules patch **byte-identically at identical addresses**:
 The game launches with all five libraries deleted and renders at 25–39/sec via
 `D2Gdi.dll`, with 640×480, 800×600 and 1068×600 all intact.
 
-### Left in place
+## Removed: the renderer-detection helpers
 
-`helper/glide3x_*.{cc,cpp,hpp}` and `helper/file_version.*` are reachable only
-from the deleted patch groups, so nothing calls them and they create no
-dependency. Removing them would mean unpicking `file_version.hpp`'s include of
-`glide3x_version.hpp` for no functional gain — dead, not dangerous. The built
-DLL therefore still *contains* strings naming the removed libraries; it never
-acts on them.
+An earlier revision of this file claimed `helper/glide3x_*` and
+`helper/file_version.*` were "reachable only from the deleted patch groups, so
+nothing calls them". **That was wrong**, and the mistake hid a real hazard.
+
+The live chain was `game_resolution.cc` → `ddraw_version.hpp` →
+`file_string.hpp` → `file_version.hpp` → `glide3x_version.hpp`. Its one entry
+point was the resolution filter in `GetNonCrashingIngameResolutions`:
+
+```cpp
+if (current_video_mode == kDirect3D
+    || (current_video_mode == kDirectDraw
+        && ddraw_version::GetRunning() != DDrawVersion::kCnC
+        && ddraw_version::GetRunning() != DDrawVersion::kD2gl)) {
+```
+
+`ddraw_version::GetRunning()` reads the version resource of **`ddraw.dll`** by
+bare filename — a library this build deliberately does not require, and which
+was deleted from the game folder.
+
+It is worth being precise about what that did and did not mean, because the
+obvious reading is wrong. `GetFileVersionInfoSizeW` resolves a bare name
+through the loader search path, so it does **not** fail here: it finds
+Windows' own `ddraw.dll` in SysWOW64 and returns version info (measured: 1812
+bytes, with no other `ddraw.dll` on the path). The answer would have been
+`kWindowsDefault` and the branch would have behaved exactly as upstream
+intended. No crash, no misleading Win32 error — the `ExitOnWindowsFunctionError`
+path in `FileString::ReadFileString` stays unreached.
+
+What it actually was: a GDI-only build asking the filesystem, at runtime, which
+DirectDraw wrapper sits in front of a renderer it cannot use — and that dead
+question was the sole live caller keeping six helper files, and their
+D2DX/D2GL/cnc-ddraw detection strings, compiled into the shipped DLL.
+
+The filter existed solely to trim non-standard resolutions for Direct3D and
+bare DirectDraw, neither of which this build supports, so it is gone — and with
+it the whole six-file cluster (`ddraw_version`, `file_string`, `file_version`,
+`glide3x_d2dx`, `glide3x_d2gl`, `glide3x_version`) plus `third_party/d2dx/`,
+whose license covered only the D2DX detection code that just left.
+
+Measured on the built DLL: `ddraw.dll`, `glide3x.dll`, `cnc-ddraw` and
+`_D2DXGetConfigurator@0` no longer appear in it, and it shrank by 3,072 bytes.
+The three surviving `D2DDraw.dll` / `D2Direct3D.dll` / `D2Glide.dll` strings
+come from the vendored API's `default_game_library.cc` filename switch, which
+stays reachable for D2Client and D2Common; nothing asks it for those entries.
 
 ## Also required: remove SGD2FreeDisplayFix.dll
 

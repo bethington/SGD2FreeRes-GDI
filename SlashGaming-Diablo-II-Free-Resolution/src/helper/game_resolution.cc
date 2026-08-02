@@ -57,7 +57,6 @@
 #include "../config.hpp"
 #include "../compile_time_switch.hpp"
 #include "checksum_hash.h"
-#include "ddraw_version.hpp"
 
 namespace sgd2fr {
 namespace {
@@ -392,25 +391,30 @@ const std::vector<Resolution>& GetNonCrashingIngameResolutions() {
   std::call_once(
       *init_once_flag,
       [&] () {
-        ::d2::VideoMode current_video_mode = ::d2::d2gfx::GetVideoMode();
         const std::vector<Resolution>& selected_ingame_resolutions =
             SelectLocalOrOnlineResolutions();
 
-        non_crashing_ingame_resolutions.clear();
-
-        if (current_video_mode == ::d2::VideoMode::kDirect3D
-            || (current_video_mode == ::d2::VideoMode::kDirectDraw
-                && ddraw_version::GetRunning() != DDrawVersion::kCnC
-                && ddraw_version::GetRunning() != DDrawVersion::kD2gl)) {
-          std::copy_if(
-              selected_ingame_resolutions.cbegin(),
-              selected_ingame_resolutions.cend(),
-              std::back_inserter(non_crashing_ingame_resolutions),
-              &IsStandardResolution
-          );
-        } else {
-          non_crashing_ingame_resolutions = selected_ingame_resolutions;
-        }
+        // GDI-ONLY BUILD. Upstream narrowed this list to the standard
+        // resolutions under Direct3D, and under DirectDraw when neither a
+        // CnC-DDraw nor a D2GL wrapper was in front of it, because a
+        // non-standard resolution crashes those renderers. This build supports
+        // neither video mode, so there is nothing to trim.
+        //
+        // Its DirectDraw half also called ddraw_version::GetRunning(), which
+        // reads the version resource of "ddraw.dll" by bare filename. That
+        // does NOT fail on an install like this one where the wrapper has been
+        // deleted -- the name resolves through the loader search path to
+        // Windows' own ddraw.dll in SysWOW64 (measured: 1812 bytes of version
+        // info with no ddraw.dll anywhere on the search path but the system
+        // one), so it would have answered kWindowsDefault. Not a crash: just a
+        // GDI-only build asking, at runtime, which DirectDraw wrapper is in
+        // front of a renderer it cannot use.
+        //
+        // That question was the last live caller of ddraw_version ->
+        // file_string -> file_version -> glide3x_version, which is why those
+        // six files and their D2DX/D2GL/cnc-ddraw detection strings were still
+        // being compiled into a DLL that can never act on them.
+        non_crashing_ingame_resolutions = selected_ingame_resolutions;
 
         selected_game_type = ::d2::d2client::GetGameType();
         gateway_ipv4_address = ::d2::bnclient::GetGatewayIpV4Address();
