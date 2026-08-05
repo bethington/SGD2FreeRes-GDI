@@ -10,11 +10,28 @@
     CMAKE_POLICY_VERSION_MINIMUM=3.5 is needed because vendored cJSON declares a
     pre-3.5 cmake_minimum_required, which CMake 4 rejects outright. This is
     CMake's own documented escape hatch and avoids editing vendored source.
+
+    ToolsVersion is PINNED and must stay pinned. This machine has two v143
+    toolsets (14.34.31933 and 14.44.35207), and the v143 generator reads its
+    default from Microsoft.VCToolsVersion.v143.default.txt -- which names the
+    OLDER 14.34, even though Microsoft.VCToolsVersion.default.txt names 14.44.
+    So an unpinned build silently produces a DIFFERENT binary from the one
+    deployed to the game: measured 2026-08-04, 296,448 bytes vs 309,248, with
+    .text differing from offset 0x5c and .rdata 10,892 bytes smaller. Pinned,
+    the rebuild matches the deployed DLL to within 6 timestamp bytes and .text
+    is bit-identical.
+
+    The pin is applied as the VCToolsVersion ENVIRONMENT VARIABLE, not as
+    `cmake -T v143,version=...`. The -T form does NOT bind here -- it was tried
+    both as `version=` and `v143,version=` and MSBuild used 14.34 regardless.
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('Release', 'Debug')]
     [string]$Config = 'Release',
+
+    # MSVC toolset. Pinned so the build is reproducible; see the note above.
+    [string]$ToolsVersion = '14.44.35207',
 
     # Wipe the build tree first. Needed after moving the repo, since the
     # generated project files bake in absolute paths.
@@ -61,6 +78,22 @@ if ($Clean -and (Test-Path $build)) {
     Write-Host 'Cleaning build tree...'
     Remove-Item -Recurse -Force $build
 }
+
+# --- toolset pin ----------------------------------------------------------
+# Verify the requested toolset exists before building, so a missing component
+# fails loudly here rather than silently falling back to the v143 default and
+# producing a binary that does not match what is deployed.
+$vsRoot = 'C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC'
+if (Test-Path $vsRoot) {
+    $installed = Get-ChildItem $vsRoot -Directory | Select-Object -ExpandProperty Name
+    if ($installed -notcontains $ToolsVersion) {
+        throw ("MSVC toolset {0} not installed. Present: {1}. Install it via the " -f
+               $ToolsVersion, ($installed -join ', ')) +
+              "VS Installer (Individual components), or pass -ToolsVersion."
+    }
+}
+$env:VCToolsVersion = $ToolsVersion
+Write-Host "Toolset: $ToolsVersion (pinned)"
 
 Write-Host 'Configuring...'
 cmake -S $root -B $build -G 'Visual Studio 17 2022' -A Win32 `
