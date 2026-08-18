@@ -466,6 +466,34 @@ Resolution GetIngameResolutionFromId(std::size_t id) {
       ? id - 1
       : id - 2;
 
+  // CLAMP, DO NOT THROW. The id comes from the GAME -- D2GFX's ResolutionMode
+  // global, read by nine call sites that all run in a world and none at the
+  // menu -- while the list comes from a config file a human edits. Those two
+  // are not bound to each other, so a game asking for a mode the config does
+  // not describe must get the nearest one it does, not take the process down.
+  //
+  // With a single "Ingame Resolutions" entry the only legal id is 2, so the
+  // first id of 3 indexed one past the end of a size-1 vector and .at() threw.
+  //
+  // MEASURED 2026-08-18 on LoD 1.09d, a container member under Wine:
+  //
+  //     wine: Call from 7B010BE6 to unimplemented function
+  //           msvcp140.dll.?_Throw_Cpp_error@std@@YAXH@Z, aborting
+  //
+  // The process died at character creation with no fault, no dialog and no
+  // crash report -- Wine cannot complete the throw, so from outside it looks
+  // like a clean exit, which is why it read as "the mod does not support this
+  // version" for so long. It supports it fine. Duplicating the config entry
+  // made that same member survive 6,923 frames, which is what found this line.
+  //
+  // An EMPTY list still has nothing to answer with, so that keeps throwing --
+  // there is no nearest entry to clamp to, and inventing one would be the
+  // silent-wrong-answer this whole file avoids.
+  if (!ingame_resolutions.empty()
+      && ingame_resolution_index >= ingame_resolutions.size()) {
+    ingame_resolution_index = ingame_resolutions.size() - 1;
+  }
+
   return ingame_resolutions.at(ingame_resolution_index);
 }
 
